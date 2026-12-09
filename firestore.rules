@@ -1,0 +1,216 @@
+rules_version = '2';
+
+// Hr-System — Firestore security rules (Phase 1)
+// Principles:
+//  - Every company's data lives under /companies/{cid}; nobody outside the company can read it.
+//  - Punches use the SERVER time (request.time) and can never be deleted.
+//  - Plans, limits and subscriptions are changed only by platform admins.
+//  - The demo company is readable by any signed-in user (anonymous included) and never writable.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+
+    function isPlatformAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/platformAdmins/$(uid()));
+    }
+
+    function companyDoc(cid) { return get(/databases/$(database)/documents/companies/$(cid)).data; }
+    function memberPath(cid) { return /databases/$(database)/documents/companies/$(cid)/members/$(uid()); }
+    function memberDoc(cid) { return get(memberPath(cid)).data; }
+
+    function isMember(cid) {
+      return signedIn() && exists(memberPath(cid)) && memberDoc(cid).status == 'active';
+    }
+    function hasRole(cid, roles) { return isMember(cid) && memberDoc(cid).role in roles; }
+    function isOwner(cid) { return hasRole(cid, ['owner']); }
+    function isAdmin(cid) { return hasRole(cid, ['owner', 'hr']); }
+
+    function isDemo(cid) { return companyDoc(cid).get('isDemo', false) == true; }
+    function subscriptionActive(cid) {
+      let c = companyDoc(cid);
+      return c.status == 'active' && c.plan.endsAt > request.time;
+    }
+
+    // Manager of a department = the department's managerEmployeeId is this member's employee.
+    function managesDept(cid, deptId) {
+      return isMember(cid) && deptId != null
+        && get(/databases/$(database)/documents/companies/$(cid)/departments/$(deptId)).data.managerEmployeeId
+           == memberDoc(cid).employeeId;
+    }
+
+    function canRead(cid) { return isPlatformAdmin() || isMember(cid) || (signedIn() && isDemo(cid)); }
+    function canAdminWrite(cid) {
+      return isPlatformAdmin() || (isAdmin(cid) && subscriptionActive(cid) && !isDemo(cid));
+    }
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // ---------- platform ----------
+    match /platformAdmins/{adminUid} {
+      allow read: if signedIn() && uid() == adminUid;
+      allow write: if false; // created by hand in the Firebase console
+    }
+
+    match /plans/{planId} {
+      allow read: if signedIn();
+      allow write: if isPlatformAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && (uid() == userId || isPlatformAdmin());
+      allow create, update: if signedIn() && uid() == userId
+        && request.resource.data.keys().hasOnly(['email', 'displayName', 'companyId', 'updatedAt'])
+        && (request.resource.data.get('companyId', null) == null
+            || exists(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(uid())));
+      allow delete: if false;
+    }
+
+    // ---------- companies ----------
+    match /companies/{cid} {
+      allow read: if canRead(cid);
+      allow create, delete: if isPlatformAdmin();
+      // Owner/HR edit settings; plan, status, demo flag only by platform admins.
+      // counters.employees may move, but never above the plan limit.
+      allow update: if isPlatformAdmin()
+        || (canAdminWrite(cid)
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan', 'status', 'isDemo', 'createdAt'])
+            && request.resource.data.counters.employees <= resource.data.plan.maxEmployees);
+
+      match /members/{memberUid} {
+        allow read: if canRead(cid);
+        // Admin adds members; an invited person creates their own membership when accepting.
+        allow create: if canAdminWrite(cid)
+          || (signedIn() && uid() == memberUid
+              && request.auth.token.email_verified == true
+              && exists(/databases/$(database)/documents/companies/$(cid)/invites/$(request.auth.token.email))
+              && request.resource.data.role
+                 == get(/databases/$(database)/documents/companies/$(cid)/invites/$(request.auth.token.email)).data.role
+              && request.resource.data.employeeId
+                 == get(/databases/$(database)/documents/companies/$(cid)/invites/$(request.auth.token.email)).data.employeeId
+              && request.resource.data.status == 'active'
+              && subscriptionActive(cid));
+        // Only the owner can grant or remove the owner role.
+        allow update: if canAdminWrite(cid)
+          && (isOwner(cid) || isPlatformAdmin()
+              || (resource.data.role != 'owner' && request.resource.data.role != 'owner'));
+        allow delete: if false;
+      }
+
+      match /invites/{email} {
+        allow read: if isAdmin(cid) || isPlatformAdmin()
+          || (signedIn() && request.auth.token.email == email);
+        allow create, delete: if canAdminWrite(cid);
+        allow update: if canAdminWrite(cid)
+          || (signedIn() && request.auth.token.email == email && changedOnly(['acceptedAt', 'acceptedUid'])
+              && request.resource.data.acceptedUid == uid());
+      }
+
+      match /employees/{empId} {
+        allow read: if isPlatformAdmin() || isAdmin(cid) || (signedIn() && isDemo(cid))
+          || (isMember(cid) && resource.data.uid == uid())
+          || managesDept(cid, resource.data.departmentId);
+        allow create, delete: if canAdminWrite(cid);
+        allow update: if canAdminWrite(cid)
+          // the invited employee links their account once, on acceptance
+          || (signedIn() && resource.data.get('uid', null) == null
+              && resource.data.email == request.auth.token.email
+              && request.auth.token.email_verified == true
+              && changedOnly(['uid', 'status', 'acceptedAt'])
+              && request.resource.data.uid == uid()
+              && request.resource.data.status == 'active');
+      }
+
+      match /departments/{deptId} {
+        allow read: if canRead(cid);
+        allow write: if canAdminWrite(cid);
+      }
+      match /sites/{siteId} {
+        allow read: if canRead(cid);
+        allow write: if canAdminWrite(cid);
+      }
+      match /shifts/{shiftId} {
+        allow read: if canRead(cid);
+        allow write: if canAdminWrite(cid);
+      }
+      match /holidays/{dateKey} {
+        allow read: if canRead(cid);
+        allow write: if canAdminWrite(cid);
+      }
+      match /deductionRules/{kind} {
+        allow read: if canRead(cid);
+        allow write: if canAdminWrite(cid);
+      }
+
+      // ---------- punches (raw events, immutable) ----------
+      match /punches/{punchId} {
+        function myEmployee() {
+          return get(/databases/$(database)/documents/companies/$(cid)/employees/$(memberDoc(cid).employeeId)).data;
+        }
+        function validRemoteStatus(d) {
+          return (d.mode == 'office' && d.remoteStatus == null)
+            || (d.mode == 'remote' && d.remoteStatus == 'auto' && myEmployee().workMode in ['hybrid', 'remote'])
+            || (d.mode == 'remote' && d.remoteStatus == 'pending');
+        }
+
+        allow read: if isPlatformAdmin() || isAdmin(cid) || (signedIn() && isDemo(cid))
+          || (isMember(cid) && resource.data.uid == uid())
+          || managesDept(cid, resource.data.departmentId);
+
+        allow create: if isMember(cid) && subscriptionActive(cid) && !isDemo(cid)
+          && request.resource.data.keys().hasOnly([
+               'employeeId', 'uid', 'departmentId', 'kind', 'at', 'workDate', 'mode', 'siteId',
+               'distanceM', 'location', 'remoteStatus', 'shiftSnapshot', 'clientAt'])
+          && request.resource.data.uid == uid()
+          && request.resource.data.at == request.time
+          && request.resource.data.employeeId == memberDoc(cid).employeeId
+          && request.resource.data.departmentId == myEmployee().departmentId
+          && myEmployee().status == 'active'
+          && request.resource.data.kind in ['in', 'out']
+          && request.resource.data.mode in ['office', 'remote']
+          && request.resource.data.workDate is string
+          && validRemoteStatus(request.resource.data);
+
+        // Review of a pending remote day by the department manager or admin.
+        allow update: if (canAdminWrite(cid) || (managesDept(cid, resource.data.departmentId) && subscriptionActive(cid)))
+          && changedOnly(['remoteStatus', 'reviewedBy', 'reviewedAt'])
+          && resource.data.remoteStatus == 'pending'
+          && request.resource.data.remoteStatus in ['approved', 'rejected']
+          && request.resource.data.reviewedBy == uid()
+          && request.resource.data.reviewedAt == request.time;
+
+        allow delete: if false;
+      }
+
+      // ---------- manager decisions on cases (ignore / suggested / custom) ----------
+      match /decisions/{decisionId} {
+        function validDecision(d) {
+          return d.status in ['ignored', 'suggested', 'custom']
+            && d.days is number && d.days >= 0
+            && d.decidedBy == uid() && d.decidedAt == request.time
+            && (d.status != 'custom' || (d.note is string && d.note.size() > 0))
+            && (d.status != 'ignored' || d.days == 0);
+        }
+        allow read: if isPlatformAdmin() || isAdmin(cid) || (signedIn() && isDemo(cid))
+          || (isMember(cid) && resource.data.employeeId == memberDoc(cid).employeeId)
+          || managesDept(cid, resource.data.departmentId);
+        allow create, update: if validDecision(request.resource.data)
+          && (canAdminWrite(cid)
+              || (managesDept(cid, request.resource.data.departmentId) && subscriptionActive(cid) && !isDemo(cid)));
+        allow delete: if false;
+      }
+
+      // ---------- audit log (append-only) ----------
+      match /auditLog/{entryId} {
+        allow read: if isAdmin(cid) || isPlatformAdmin();
+        allow create: if isMember(cid) && request.resource.data.actorUid == uid()
+          && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,60 @@
+# Hr-System
+
+Multi-tenant HR & attendance SaaS built with **React + Vite + Bootstrap (RTL) + Firebase**.
+First client: **CourseTopia**. Arabic first, English ready.
+
+> Spec & data model: see the project spec doc ("CourseTopia HR — Spec & Data Model (Phase 1)").
+
+## Status — Phase 1 (in progress)
+
+| Part | State |
+| --- | --- |
+| Domain logic: shifts (fixed / flexible / partial / free, overnight), lateness, early leave, short hours, missing punch, absence, deduction tiers, manager decisions, geofence, Maps-link parsing, weekends & holidays | ✅ done + 13 tests |
+| Firestore security rules (tenant isolation, server-time punches, immutable punches, plan limits, demo read-only) | ✅ written (emulator tests next) |
+| App shell: Firebase init, session/roles, routing per role, login (email / Google / demo), RTL layout | ✅ done |
+| Screens: punch, my record, team, pending remote, cases & decisions, employees & invites, settings, platform admin, demo seed | ⏳ next commits |
+
+## Run locally (free, nothing touches production)
+
+```bash
+npm install
+npm install -g firebase-tools   # once
+npm run emulators               # terminal 1: Auth + Firestore emulators (UI on :4000)
+npm run dev                     # terminal 2: app on http://localhost:5173
+npm test                        # domain tests (Node built-in runner)
+```
+
+Set `VITE_USE_EMULATORS=false` in `.env.local` to point the dev server at the real project.
+
+## Deploy
+
+```bash
+firebase login
+npm run deploy:rules   # Firestore rules + indexes
+npm run deploy         # build + Firebase Hosting
+```
+
+Firebase project: `hr-system-82572` (Spark plan, Firestore in `europe-west1`).
+Sign-in providers enabled: Email/Password + Email link, Google, Anonymous (demo).
+
+## Project layout
+
+```
+src/
+  app/          router, role guards, session (user, company, role)
+  lib/          firebase init, i18n
+  domain/       pure business logic (no Firebase) — portable to Cloud Functions later
+  features/     screens by feature (auth, punch, my-attendance, team, admin, platform, demo)
+  components/   shared UI
+  locales/      ar.json, en.json
+firestore.rules, firestore.indexes.json, firebase.json
+tests/domain/   node:test unit tests
+```
+
+## Key rules (from the spec)
+
+- Lateness is measured **from the shift start**; grace minutes only decide whether it counts.
+- Partial shifts are judged on **required hours**, never on the window end.
+- Every deduction is a **suggestion** until a manager decides: *ignore*, *apply suggested*, or *custom* (with a mandatory reason).
+- Remote check-in: allowed directly for `hybrid`/`remote` employees, **pending approval** for `office` employees.
+- Company weekend with per-employee override (e.g. half of Sales off Friday, half Saturday).

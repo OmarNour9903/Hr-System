@@ -1,0 +1,18 @@
+:root {
+  --brand: #1f3a5f;
+  --brand-accent: #2f7d6d;
+  --surface: #f5f7fb;
+}
+
+body {
+  background: var(--surface);
+  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+}
+
+.app-navbar { background: var(--brand); }
+.app-navbar .nav-link.active { font-weight: 600; color: #fff; }
+
+.demo-bar { background: var(--brand-accent); color: #fff; }
+
+.login-page { min-height: 100vh; }
+.login-card { width: 100%; max-width: 420px; }

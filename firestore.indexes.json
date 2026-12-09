@@ -1,0 +1,15 @@
+{
+  "indexes": [
+    { "collectionGroup": "punches", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "uid", "order": "ASCENDING" }, { "fieldPath": "workDate", "order": "ASCENDING" } ] },
+    { "collectionGroup": "punches", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "departmentId", "order": "ASCENDING" }, { "fieldPath": "workDate", "order": "ASCENDING" } ] },
+    { "collectionGroup": "punches", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "departmentId", "order": "ASCENDING" }, { "fieldPath": "remoteStatus", "order": "ASCENDING" }, { "fieldPath": "workDate", "order": "ASCENDING" } ] },
+    { "collectionGroup": "decisions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "employeeId", "order": "ASCENDING" }, { "fieldPath": "workDate", "order": "ASCENDING" } ] },
+    { "collectionGroup": "decisions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "departmentId", "order": "ASCENDING" }, { "fieldPath": "workDate", "order": "ASCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}

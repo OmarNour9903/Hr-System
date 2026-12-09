@@ -1,0 +1,10 @@
+{
+  "name": "Hr-System",
+  "short_name": "Hr-System",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#1f3a5f"
+}

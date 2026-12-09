@@ -1,0 +1,9 @@
+{
+  "app": { "name": "Hr-System", "tagline": "Attendance and people management for your company" },
+  "nav": {
+    "home": "Home", "punch": "Check in", "myAttendance": "My record", "team": "Team attendance",
+    "pending": "Pending", "cases": "Absence & lateness", "employees": "Employees",
+    "settings": "Settings", "platform": "Companies", "logout": "Log out"
+  },
+  "common": { "save": "Save", "cancel": "Cancel", "loading": "Loading...", "comingSoon": "This screen is being built in Phase 1", "demoReadOnly": "Demo — read only" }
+}
