@@ -16,3 +16,7 @@ body {
 
 .login-page { min-height: 100vh; }
 .login-card { width: 100%; max-width: 420px; }
+
+.punch-btn { padding-top: 1.1rem; padding-bottom: 1.1rem; font-weight: 700; }
+.mismatch-box ul { padding-inline-start: 1.2rem; }
+.map-preview iframe { border: 0; border-radius: 0.5rem; }

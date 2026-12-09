@@ -12,7 +12,9 @@ First client: **CourseTopia**. Arabic first, English ready.
 | Domain logic: shifts (fixed / flexible / partial / free, overnight), lateness, early leave, short hours, missing punch, absence, deduction tiers, manager decisions, geofence, Maps-link parsing, weekends & holidays | ✅ done + 13 tests |
 | Firestore security rules (tenant isolation, server-time punches, immutable punches, plan limits, demo read-only) | ✅ written (emulator tests next) |
 | App shell: Firebase init, session/roles, routing per role, login (email / Google / demo), RTL layout | ✅ done |
-| Screens: punch, my record, team, pending remote, cases & decisions, employees & invites, settings, platform admin, demo seed | ⏳ next commits |
+| Punch screen: GPS + geofence, "location mismatch" help (GPS / permission / internet tips), retry, remote work (auto for hybrid/remote, pending approval for office staff), server time, today's punches | ✅ done |
+| Owner settings: company (weekend, employee code format), departments + manager, sites (paste coords / full Maps link / my location, radius, Google Maps preview), shifts (4 types, overnight), deduction tiers (first / repeat) | ✅ done |
+| Screens: my record, team, pending remote approvals, cases & decisions, employees & invites, platform admin, demo seed | ⏳ next commits |
 
 ## Run locally (free, nothing touches production)
 
