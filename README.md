@@ -36,7 +36,10 @@ npm run deploy:rules   # Firestore rules + indexes
 npm run deploy         # build + Firebase Hosting
 ```
 
-Firebase project: `hr-system-82572` (Spark plan, Firestore in `europe-west1`).
+Firebase project: `hr-system-60879` (Spark plan, Firestore Standard in `eur3` multi-region).
+Live app: https://hr-system-60879.web.app
+
+> ⚠️ Do **not** create the Firestore database in a single region like `europe-west1`: our first project (`hr-system-82572`) was created that way and the Rules API rejected every ruleset with `400 INVALID_ARGUMENT` (even Firebase's default rules). Same account with `eur3` works.
 Sign-in providers enabled: Email/Password + Email link, Google, Anonymous (demo).
 
 ## Project layout

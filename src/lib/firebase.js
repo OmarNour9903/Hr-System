@@ -4,12 +4,12 @@ import { getAuth, connectAuthEmulator } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyBKJ2ncDLkr_uF2ag9BXkioPDob7wHr1m0',
-  authDomain: 'hr-system-82572.firebaseapp.com',
-  projectId: 'hr-system-82572',
-  storageBucket: 'hr-system-82572.firebasestorage.app',
-  messagingSenderId: '731699557913',
-  appId: '1:731699557913:web:37bd521e8847b4831a5c88',
+  apiKey: 'AIzaSyCfQ0MRcoU4ltbT0cLWGEFE8z5m_LW2ABE',
+  authDomain: 'hr-system-60879.firebaseapp.com',
+  projectId: 'hr-system-60879',
+  storageBucket: 'hr-system-60879.firebasestorage.app',
+  messagingSenderId: '924604667382',
+  appId: '1:924604667382:web:b5a71499e12aefe727a3d7',
 };
 
 export const app = initializeApp(firebaseConfig);
