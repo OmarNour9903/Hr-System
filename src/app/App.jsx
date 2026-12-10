@@ -6,6 +6,8 @@ import Placeholder from '../components/Placeholder.jsx';
 import PunchPage from '../features/punch/PunchPage.jsx';
 import SettingsLayout from '../features/admin/settings/SettingsLayout.jsx';
 import SetupPage from '../features/platform/SetupPage.jsx';
+import EmployeesPage from '../features/admin/employees/EmployeesPage.jsx';
+import JoinPage from '../features/auth/JoinPage.jsx';
 import { t } from '../lib/i18n.js';
 
 // Which roles may open which page.
@@ -38,6 +40,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/join/:cid" element={<JoinPage />} />
           <Route element={<Layout />}>
             <Route index element={<Guard allow="signedIn"><Home /></Guard>} />
             <Route path="setup" element={<Guard allow="signedIn"><SetupPage /></Guard>} />
@@ -47,7 +50,7 @@ export default function App() {
             <Route path="team/pending" element={<Guard allow="manager"><Placeholder title={t('nav.pending')} /></Guard>} />
             <Route path="admin/today" element={<Guard allow="admin"><Placeholder title={t('nav.home')} /></Guard>} />
             <Route path="admin/cases" element={<Guard allow="admin"><Placeholder title={t('nav.cases')} /></Guard>} />
-            <Route path="admin/employees" element={<Guard allow="admin"><Placeholder title={t('nav.employees')} /></Guard>} />
+            <Route path="admin/employees" element={<Guard allow="admin"><EmployeesPage /></Guard>} />
             <Route path="admin/settings/*" element={<Guard allow="admin"><SettingsLayout /></Guard>} />
             <Route path="platform/*" element={<Guard allow="platform"><Placeholder title={t('nav.platform')} /></Guard>} />
           </Route>

@@ -50,6 +50,8 @@ npm run deploy:rules   # Firestore rules + indexes
 npm run deploy         # build + Firebase Hosting
 ```
 
+Or double-click `deploy.command` in Finder: it runs the tests, builds, and deploys hosting + rules + indexes, writing the output to `deploy.log`.
+
 Firebase project: `hr-system-60879` (Spark plan, Firestore Standard in `eur3` multi-region).
 Live app: https://hr-system-60879.web.app
 

@@ -42,7 +42,8 @@ export function SessionProvider({ children }) {
 
   const value = useMemo(() => {
     const isDemo = !!state.user?.isAnonymous;
-    const role = isDemo ? demoRole : state.member?.role ?? null;
+    // A suspended / left member keeps the document but loses access.
+    const role = isDemo ? demoRole : (state.member?.status === 'active' ? state.member.role : null);
     return {
       ...state,
       isDemo,

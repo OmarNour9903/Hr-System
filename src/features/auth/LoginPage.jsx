@@ -4,6 +4,7 @@ import { GoogleAuthProvider, signInWithEmailAndPassword, signInWithPopup, sendPa
 import { auth } from '../../lib/firebase.js';
 import { useSession } from '../../app/SessionContext.jsx';
 import { t } from '../../lib/i18n.js';
+import EmailLinkForm, { authErrorText } from './EmailLinkForm.jsx';
 
 export default function LoginPage() {
   const { user, loading, startDemo } = useSession();
@@ -17,7 +18,7 @@ export default function LoginPage() {
 
   const run = async (fn) => {
     setBusy(true); setError(''); setInfo('');
-    try { await fn(); } catch (e) { setError(e.code ?? e.message); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { setError(authErrorText(e)); } finally { setBusy(false); }
   };
 
   return (
@@ -46,6 +47,8 @@ export default function LoginPage() {
             {t('auth.forgot')}
           </button>
 
+          <hr />
+          <EmailLinkForm returnPath="/login" initialEmail={email} />
           <hr />
           <button type="button" className="btn btn-outline-secondary w-100 mb-2" disabled={busy}
             onClick={() => run(() => signInWithPopup(auth, new GoogleAuthProvider()))}>

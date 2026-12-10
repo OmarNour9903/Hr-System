@@ -113,8 +113,11 @@ service cloud.firestore {
       match /invites/{email} {
         allow read: if isAdmin(cid) || isPlatformAdmin()
           || (signedIn() && request.auth.token.email == email);
-        allow create, delete: if canAdminWrite(cid);
-        allow update: if canAdminWrite(cid)
+        // Invites can never grant the owner role.
+        allow create: if canAdminWrite(cid) && request.resource.data.role in ['employee', 'manager', 'hr']
+          && request.resource.data.email == email;
+        allow delete: if canAdminWrite(cid);
+        allow update: if (canAdminWrite(cid) && request.resource.data.role in ['employee', 'manager', 'hr'])
           || (signedIn() && request.auth.token.email == email && changedOnly(['acceptedAt', 'acceptedUid'])
               && request.resource.data.acceptedUid == uid());
       }
