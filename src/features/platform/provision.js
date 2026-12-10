@@ -89,16 +89,19 @@ const at = (key, hhmm, plusMin = 0) => {
 
 /** Creates or refreshes the read-only demo company with sample data. */
 export async function seedDemo() {
-  const batch = writeBatch(db);
   const now = serverTimestamp();
   const c = (name, id) => doc(db, 'companies', DEMO_ID, name, id);
 
-  batch.set(doc(db, 'companies', DEMO_ID), {
+  // The company must exist (with isDemo) BEFORE the batch: the punches rule checks isDemo
+  // against the database as it was before the batch.
+  await setDoc(doc(db, 'companies', DEMO_ID), {
     name: 'شركة تجريبية', timezone: 'Africa/Cairo', weekendDays: ['fri'], status: 'active', isDemo: true,
     codeFormat: { prefix: 'DM-', digits: 3, next: 6 },
     plan: { name: 'demo', maxEmployees: 10, features: { remote: true }, startsAt: now, endsAt: Timestamp.fromDate(addMonths(new Date(), 120)) },
     counters: { employees: DEMO_EMPLOYEES.length }, createdAt: now,
   });
+
+  const batch = writeBatch(db);
   batch.set(c('departments', 'sales'), { name: 'المبيعات', managerEmployeeId: 'e1', status: 'active', createdAt: now });
   batch.set(c('departments', 'dev'), { name: 'البرمجة', managerEmployeeId: 'e3', status: 'active', createdAt: now });
   batch.set(c('sites', 'hq'), { name: 'المقر الرئيسي — القاهرة', lat: 30.0444, lng: 31.2357, radiusM: 150, status: 'active', createdAt: now });
