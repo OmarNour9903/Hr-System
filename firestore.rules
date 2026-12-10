@@ -51,9 +51,18 @@ service cloud.firestore {
     }
 
     // ---------- platform ----------
+    // The platform owner's email is the only account that can become platform admin (first-time setup).
+    function isPlatformOwnerEmail() {
+      return signedIn() && request.auth.token.email == 'omarnour992003@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
     match /platformAdmins/{adminUid} {
       allow read: if signedIn() && uid() == adminUid;
-      allow write: if false; // created by hand in the Firebase console
+      allow create: if isPlatformOwnerEmail() && uid() == adminUid
+        && request.resource.data.keys().hasOnly(['email', 'createdAt'])
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
 
     match /plans/{planId} {
@@ -161,6 +170,8 @@ service cloud.firestore {
           || (isMember(cid) && resource.data.uid == uid())
           || managesDept(cid, resource.data.departmentId);
 
+        // Platform admins may seed sample punches into the demo company (any timestamp).
+        allow create, update: if isPlatformAdmin() && isDemo(cid);
         allow create: if isMember(cid) && subscriptionActive(cid) && !isDemo(cid)
           && request.resource.data.keys().hasOnly([
                'employeeId', 'uid', 'departmentId', 'kind', 'at', 'workDate', 'mode', 'siteId',

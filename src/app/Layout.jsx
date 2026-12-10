@@ -41,7 +41,7 @@ export default function Layout() {
                 <NavLink className="nav-link" to={l.to}>{t(l.label)}</NavLink>
               </li>
             ))}
-            {platformAdmin && <li className="nav-item"><NavLink className="nav-link" to="/platform">{t('nav.platform')}</NavLink></li>}
+            {platformAdmin && <li className="nav-item"><NavLink className="nav-link" to="/setup">{t('nav.setup')}</NavLink></li>}
           </ul>
           {user && (
             <div className="d-flex align-items-center gap-2 text-white-50 small">

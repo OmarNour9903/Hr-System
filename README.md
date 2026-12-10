@@ -14,7 +14,21 @@ First client: **CourseTopia**. Arabic first, English ready.
 | App shell: Firebase init, session/roles, routing per role, login (email / Google / demo), RTL layout | ✅ done |
 | Punch screen: GPS + geofence, "location mismatch" help (GPS / permission / internet tips), retry, remote work (auto for hybrid/remote, pending approval for office staff), server time, today's punches | ✅ done |
 | Owner settings: company (weekend, employee code format), departments + manager, sites (paste coords / full Maps link / my location, radius, Google Maps preview), shifts (4 types, overnight), deduction tiers (first / repeat) | ✅ done |
+| First-time setup (`/setup`): platform admin (locked to the owner's email in rules), create first company + owner, seed read-only demo company | ✅ done |
 | Screens: my record, team, pending remote approvals, cases & decisions, employees & invites, platform admin, demo seed | ⏳ next commits |
+
+## First-time setup (production)
+
+1. Open the live app, sign in with Google using the platform owner's email.
+2. You land on `/setup`: activate platform admin → create CourseTopia (you become owner) → create the demo.
+
+## Local folder note
+
+The project lives under an iCloud-synced folder, so `node_modules` is renamed to `node_modules.nosync` (iCloud skips `.nosync`) with a `node_modules` symlink pointing to it. After a fresh `npm install`, repeat:
+
+```bash
+mv node_modules node_modules.nosync && ln -s node_modules.nosync node_modules
+```
 
 ## Run locally (free, nothing touches production)
 

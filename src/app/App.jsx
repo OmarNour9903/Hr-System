@@ -5,6 +5,7 @@ import LoginPage from '../features/auth/LoginPage.jsx';
 import Placeholder from '../components/Placeholder.jsx';
 import PunchPage from '../features/punch/PunchPage.jsx';
 import SettingsLayout from '../features/admin/settings/SettingsLayout.jsx';
+import SetupPage from '../features/platform/SetupPage.jsx';
 import { t } from '../lib/i18n.js';
 
 // Which roles may open which page.
@@ -18,14 +19,15 @@ function Guard({ allow, children }) {
   const { loading, user, role, platformAdmin } = useSession();
   if (loading) return <div className="p-5 text-center text-muted">{t('common.loading')}</div>;
   if (!user) return <Navigate to="/login" replace />;
+  if (allow === 'signedIn') return children;
   if (allow === 'platform') return platformAdmin ? children : <Navigate to="/" replace />;
-  if (!role) return <div className="container py-5"><div className="alert alert-warning">{t('auth.notMember')}</div></div>;
+  if (!role) return <Navigate to="/setup" replace />;
   return ROLE_ACCESS[allow].includes(role) ? children : <Navigate to="/" replace />;
 }
 
 function Home() {
-  const { role, platformAdmin } = useSession();
-  if (!role && platformAdmin) return <Navigate to="/platform" replace />;
+  const { role } = useSession();
+  if (!role) return <Navigate to="/setup" replace />;
   if (role === 'owner' || role === 'hr') return <Navigate to="/admin/today" replace />;
   return <Navigate to="/punch" replace />;
 }
@@ -37,7 +39,8 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route element={<Layout />}>
-            <Route index element={<Guard allow="employee"><Home /></Guard>} />
+            <Route index element={<Guard allow="signedIn"><Home /></Guard>} />
+            <Route path="setup" element={<Guard allow="signedIn"><SetupPage /></Guard>} />
             <Route path="punch" element={<Guard allow="employee"><PunchPage /></Guard>} />
             <Route path="me" element={<Guard allow="employee"><Placeholder title={t('nav.myAttendance')} /></Guard>} />
             <Route path="team" element={<Guard allow="manager"><Placeholder title={t('nav.team')} /></Guard>} />
